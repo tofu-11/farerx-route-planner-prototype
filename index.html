@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FareRx Route Planner (Prototype)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{--m:#7A1F1F;--m2:#5e1515;--g:#eeeeee;--d:#444;--ok:#2E7D32;--bad:#B71C1C;--line:#ddd}
 *{box-sizing:border-box}
@@ -52,8 +54,8 @@ h3{margin:0 0 10px;font-size:16px}
 .stops{width:290px;flex-shrink:0;background:var(--g);border-radius:10px;padding:12px}
 .stop{background:#fff;border:1.5px solid var(--d);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:13px;display:flex;gap:8px;align-items:center}
 .stop b{background:var(--m);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
-.map{flex:1;background:#e8eef3;border:1.5px solid var(--d);border-radius:10px;position:relative;min-height:440px}
-.map .info{position:absolute;top:10px;left:14px;font-size:12.5px;font-weight:bold}
+.map{flex:1;border:1.5px solid var(--d);border-radius:10px;position:relative;min-height:470px;overflow:hidden}#lmap{position:absolute;inset:0}.mk{background:#7A1F1F;color:#fff;border:2px solid #fff;border-radius:50%;width:26px;height:26px;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.4)}.mk.dep{background:#2E7D32}.mk.done{background:#2E7D32}.mk.now{width:34px;height:34px;font-size:14px}
+.map .info{position:absolute;top:10px;left:50px;z-index:500;background:#fff;border:1px solid var(--d);border-radius:6px;padding:5px 9px;font-size:12.5px;font-weight:bold}
 .map svg{width:100%;height:100%;position:absolute;inset:0}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
@@ -63,7 +65,7 @@ h3{margin:0 0 10px;font-size:16px}
 .phone{width:330px;margin:0 auto;background:#fff;border:2px solid var(--d);border-radius:26px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.2)}
 .phone .top{font-size:14px}
 .phone .pb{padding:14px}
-.mini{background:#e8eef3;border:1.5px solid var(--d);border-radius:10px;height:130px;margin:10px 0}
+.mini{border:1.5px solid var(--d);border-radius:10px;height:150px;margin:10px 0;overflow:hidden}
 .mini svg{width:100%;height:100%}
 .phone .btn{width:100%;margin-top:8px;padding:12px}
 .two{display:flex;gap:8px}.two .btn{margin-top:10px}
@@ -108,14 +110,22 @@ h3{margin:0 0 10px;font-size:16px}
 
 <script>
 const $=s=>document.querySelector(s);
+const depot=[14.6515,121.0493];
 const members=[
- ["Member A","12 Sample St.",[60,330]],["Member B","45 Sample Ave.",[150,90]],["Member C","8 Sample Rd.",[250,300]],
- ["Member D","101 Sample Blvd.",[330,120]],["Member E","33 Sample Lane",[420,330]],["Member F","70 Sample Dr.",[520,170]],
- ["Member G","5 Sample Ct.",[610,310]],["Member H","88 Sample Way",[690,90]]
+ ["Member A","Katipunan Ave., Brgy. Loyola Heights",[14.6395,121.0780]],
+ ["Member B","Tomas Morato Ave., Brgy. Sikatuna Village",[14.6280,121.0360]],
+ ["Member C","Commonwealth Ave., Brgy. Holy Spirit",[14.6850,121.0770]],
+ ["Member D","Visayas Ave., Brgy. Vasra",[14.6600,121.0560]],
+ ["Member E","Timog Ave., Brgy. South Triangle",[14.6350,121.0340]],
+ ["Member F","Aurora Blvd., Brgy. Socorro (Cubao)",[14.6200,121.0530]],
+ ["Member G","Mindanao Ave., Brgy. Pasong Tamo",[14.6930,121.0250]],
+ ["Member H","Quezon Ave., Brgy. Pinyahan",[14.6440,121.0330]]
 ];
-// scrambled "as imported" order vs optimized order
-const importOrder=[4,1,6,0,3,7,2,5];
-const optOrder=[0,2,1,3,5,7,6,4];
+const importOrder=[2,5,0,6,1,3,7,4];
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function nn(){let left=members.map((_,i)=>i),cur=depot,o=[];while(left.length){let bi=0,bd=1e9;left.forEach((i,k)=>{const d=hav(cur,members[i][2]);if(d<bd){bd=d;bi=k}});const i=left.splice(bi,1)[0];o.push(i);cur=members[i][2]}return o}
+const optOrder=nn();
+function stats(o){let d=hav(depot,members[o[0]][2]);for(let k=1;k<o.length;k++)d+=hav(members[o[k-1]][2],members[o[k]][2]);d+=hav(members[o[o.length-1]][2],depot);d*=1.35;const min=Math.round(d/22*60+o.length*6);return {km:d.toFixed(1),t:Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min'}}
 let routeState={optimized:false,assigned:null};
 let drvIdx=0, drvDone=[], role='disp', page='dash';
 const routes=[["R-01","J. Dela Cruz",24,70,"In progress"],["R-02","M. Santos",22,40,"In progress"],["R-03","A. Reyes",25,100,"Completed"],["R-04","L. Garcia",20,0,"Not started"]];
@@ -138,21 +148,27 @@ function memb(){return `<div class="card"><div class="row" style="justify-conten
 function day(){return `<div class="card"><h3>Delivery Day: Dec 12</h3><div class="banner">Sample data. Import a CSV or pick members to build the day's list. Addresses are validated automatically.</div>
 <div class="row" style="margin-bottom:12px"><button class="btn" onclick="toast('Imported 8 sample stops, all addresses validated')">Import Delivery List (CSV)</button><button class="btn gray" onclick="go('planner')">Go to Route Planner</button></div>
 <table><tr><th>#</th><th>Member</th><th>Address</th><th>Validation</th></tr>${importOrder.map((i,k)=>`<tr><td>${k+1}</td><td>${members[i][0]}</td><td>${members[i][1]}</td><td><span class="tag ok">Validated</span></td></tr>`).join('')}</table></div>`}
-function planner(){const ord=routeState.optimized?optOrder:importOrder;
- return `<div class="planner"><div class="stops"><h3>Stops for Route R-01</h3><div id="stoplist">${ord.map((i,k)=>`<div class="stop"><b>${k+1}</b>${members[i][0]} - ${members[i][1]}</div>`).join('')}</div>
- <button class="btn" style="width:100%;margin-top:6px" onclick="optimize()">${routeState.optimized?'Re-optimize Route':'Optimize Route'}</button>
+let lmap=null,layer=null;
+function planner(){const ord=routeState.optimized?optOrder:importOrder;const st=stats(ord);
+ return `<div class="planner"><div class="stops"><h3>Stops for Route R-01</h3><div id="stoplist">${ord.map((i,k)=>`<div class="stop"><b>${k+1}</b><span>${members[i][0]}<br><small>${members[i][1]}</small></span></div>`).join('')}</div>
+ <button class="btn" style="width:100%;margin-top:6px" onclick="optimize()" ${routeState.optimized?'disabled':''}>Optimize Route</button>
+ <button class="btn gray" style="width:100%;margin-top:6px" onclick="resetRoute()" ${routeState.optimized?'':'disabled'}>Reset to Unoptimized</button>
  <select id="asg" style="margin-top:8px"><option>J. Dela Cruz (Van 1)</option><option>M. Santos (Van 2)</option><option>A. Reyes (Van 3)</option></select>
  <button class="btn gray" style="width:100%;margin-top:6px" onclick="assign()">Assign to Driver</button>
- <button class="btn green" style="width:100%;margin-top:6px" onclick="logout();pickRole('drv');toast('Log in as Driver to see the driver view')">Open Driver View</button></div>
- <div class="map"><div class="info" id="mapinfo">Map view (sample, not live Google Maps) | ${routeState.optimized?'Total: 38.4 km | Est. time: 3 h 05 min':'Not optimized yet. Click Optimize Route'}</div><svg id="svg" viewBox="0 0 760 440" preserveAspectRatio="xMidYMid meet"></svg></div></div>`}
-function drawMap(){const ord=routeState.optimized?optOrder:importOrder;const s=$('#svg');let h='';
- for(let x=40;x<760;x+=80)h+=`<line x1="${x}" y1="0" x2="${x}" y2="440" stroke="#d4dde6"/>`;for(let y=40;y<440;y+=80)h+=`<line x1="0" y1="${y}" x2="760" y2="${y}" stroke="#d4dde6"/>`;
- const pts=ord.map(i=>members[i][2]);
- h+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${routeState.optimized?'#7A1F1F':'#999'}" stroke-width="${routeState.optimized?4:2.5}" stroke-dasharray="${routeState.optimized?'':'6 6'}"/>`;
- ord.forEach((i,k)=>{const p=members[i][2];h+=`<circle cx="${p[0]}" cy="${p[1]}" r="14" fill="#7A1F1F" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1]+4}" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">${k+1}</text>`});
- h+=`<circle cx="30" cy="400" r="14" fill="#2E7D32" stroke="#fff" stroke-width="2"/><text x="30" y="404" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">D</text><text x="52" y="404" font-size="11" fill="#444">Depot</text>`;
- s.innerHTML=h}
-function optimize(){routeState.optimized=true;toast('Route optimized: 38.4 km, 3 h 05 min');planner_refresh()}
+ <button class="btn green" style="width:100%;margin-top:6px" onclick="logout();pickRole('drv');toast('Select Driver, then Log In')">Open Driver View</button></div>
+ <div class="map"><div id="lmap"></div><div class="info" id="mapinfo">${routeState.optimized?'Optimized':'Unoptimized (import order)'} | Total: ${st.km} km | Est. time: ${st.t}</div></div></div>`}
+function mk(n,cls){return L.divIcon({className:'',html:`<div class="mk ${cls||''}">${n}</div>`,iconSize:[26,26],iconAnchor:[13,13]})}
+function drawMap(){const ord=routeState.optimized?optOrder:importOrder;
+ if(lmap){lmap.remove()}
+ lmap=L.map('lmap').setView(depot,12);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(lmap);
+ const pts=[depot,...ord.map(i=>members[i][2]),depot];
+ L.polyline(pts,{color:routeState.optimized?'#7A1F1F':'#555',weight:routeState.optimized?5:3,dashArray:routeState.optimized?null:'8 8',opacity:.9}).addTo(lmap);
+ L.marker(depot,{icon:mk('D','dep')}).addTo(lmap).bindTooltip('Depot (Quezon Memorial Circle area)');
+ ord.forEach((i,k)=>L.marker(members[i][2],{icon:mk(k+1)}).addTo(lmap).bindTooltip(members[i][0]+' - '+members[i][1]));
+ lmap.fitBounds(L.latLngBounds(pts).pad(.12))}
+function optimize(){routeState.optimized=true;const s=stats(optOrder),u=stats(importOrder);toast('Optimized: '+s.km+' km (was '+u.km+' km), '+s.t);planner_refresh()}
+function resetRoute(){routeState.optimized=false;toast('Reset to unoptimized import order');planner_refresh()}
 function planner_refresh(){$('#main').innerHTML=planner();drawMap()}
 function assign(){const v=$('#asg').value;routeState.assigned=v;toast('Route R-01 assigned to '+v)}
 function fleet(){return `<div class="row" style="align-items:flex-start"><div class="card" style="flex:1;min-width:260px"><h3>Drivers</h3><table><tr><th>Name</th><th>Status</th></tr><tr><td>J. Dela Cruz</td><td><span class="tag prog">On route</span></td></tr><tr><td>M. Santos</td><td><span class="tag prog">On route</span></td></tr><tr><td>A. Reyes</td><td><span class="tag ok">Done</span></td></tr><tr><td>L. Garcia</td><td><span class="tag">Available</span></td></tr></table></div>
@@ -166,12 +182,13 @@ function renderDriver(){const o=optOrder;const tot=o.length;const b=$('#dbody');
  const m=members[o[drvIdx]];const eta=['10:05','10:15','10:25','10:40','10:55','11:10','11:20','11:35'][drvIdx];
  const pts=o.map(i=>members[i][2]);
  b.innerHTML=`<b>Next stop ${drvIdx+1} of ${tot}</b>
- <div class="card" style="margin-top:8px"><b style="color:var(--m);font-size:16px">${m[0]}</b><div style="margin:8px 0;font-size:13px">${m[1]}</div><div class="small">ETA ${eta} AM &nbsp;|&nbsp; ${(1.2+drvIdx*0.4).toFixed(1)} km</div>
+ <div class="card" style="margin-top:8px"><b style="color:var(--m);font-size:16px">${m[0]}</b><div style="margin:8px 0;font-size:13px">${m[1]}, Quezon City</div><div class="small">ETA ${eta} AM &nbsp;|&nbsp; ${(1.2+drvIdx*0.4).toFixed(1)} km</div>
  <div class="two"><button class="btn" onclick="toast('Prototype: opens navigation')">Navigate</button><button class="btn gray" onclick="toast('Prototype: calls member')">Call Member</button></div></div>
- <div class="mini"><svg viewBox="0 0 760 440" preserveAspectRatio="xMidYMid slice"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#7A1F1F" stroke-width="7"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${k==drvIdx?24:16}" fill="${k<drvIdx?'#2E7D32':'#7A1F1F'}" stroke="#fff" stroke-width="4"/>`).join('')}</svg></div>
+ <div class="mini" id="dmap"></div>
  <button class="btn green" onclick="deliver(true)">Mark as Delivered</button>
  <button class="btn gray" onclick="toast('Photo attached (sample)')">Attach Proof Photo</button>
- <button class="btn red" onclick="deliver(false)">Report Problem</button>`}
+ <button class="btn red" onclick="deliver(false)">Report Problem</button>`;drawDmap()}
+let dm=null;function drawDmap(){const o=optOrder;if(dm){dm.remove()}dm=L.map('dmap',{zoomControl:false,attributionControl:false}).setView(depot,12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(dm);const pts=[depot,...o.map(i=>members[i][2])];L.polyline(pts,{color:'#7A1F1F',weight:4}).addTo(dm);o.forEach((i,k)=>L.marker(members[i][2],{icon:mk(k+1,k<drvIdx?'done':k==drvIdx?'now':'')}).addTo(dm));dm.fitBounds(L.latLngBounds(pts).pad(.1))}
 function deliver(ok){if(ok)drvDone.push(drvIdx);toast(ok?'Marked delivered':'Problem reported, stop skipped');drvIdx++;renderDriver()}
 </script>
 </body>
