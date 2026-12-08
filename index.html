@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FareRx Route Planner (Prototype)</title>
+<style>
+:root{--m:#7A1F1F;--m2:#5e1515;--g:#eeeeee;--d:#444;--ok:#2E7D32;--bad:#B71C1C;--line:#ddd}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--d);background:#f4f1f1}
+button{font-family:inherit;cursor:pointer}
+.hidden{display:none!important}
+.top{background:var(--m);color:#fff;padding:12px 18px;font-weight:bold;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.top small{font-weight:normal;opacity:.85}
+.top a{color:#fff;text-decoration:underline;cursor:pointer;font-weight:normal;font-size:13px;margin-left:14px}
+.btn{background:var(--m);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:bold;font-size:14px}
+.btn:hover{background:var(--m2)}
+.btn.gray{background:#555}.btn.green{background:var(--ok)}.btn.red{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:#fff;border:1.5px solid var(--d);border-radius:10px;padding:14px}
+/* login */
+#login{max-width:430px;margin:40px auto;background:#fff;border:2px solid var(--d);border-radius:10px;overflow:hidden}
+#login .body{padding:26px 36px 30px}
+#login h2{text-align:center;margin:0 0 18px;font-size:18px}
+label{display:block;font-size:12.5px;margin:12px 0 4px}
+input,select{width:100%;padding:9px;border:1.5px solid var(--d);border-radius:6px;font-size:14px;font-family:inherit}
+.note{text-align:center;font-size:12px;color:#777;margin-top:14px}
+.rolebar{display:flex;gap:8px;margin-bottom:6px}
+.rolebar button{flex:1;padding:8px;border:1.5px solid var(--d);background:#fff;border-radius:6px;font-weight:bold;color:var(--d)}
+.rolebar button.on{background:var(--m);color:#fff;border-color:var(--m)}
+/* app shell */
+#app{max-width:1100px;margin:16px auto;background:#fff;border:2px solid var(--d);border-radius:10px;overflow:hidden}
+.shell{display:flex;min-height:560px}
+.side{width:190px;background:var(--g);padding:14px 8px;flex-shrink:0}
+.side div{padding:10px 12px;border-radius:6px;cursor:pointer;font-size:14px;margin-bottom:4px}
+.side div:hover{background:#ddd}
+.side div.on{color:var(--m);font-weight:bold;background:#fff}
+.main{flex:1;padding:16px;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.stat .l{font-size:12.5px}.stat .v{font-size:30px;font-weight:bold;color:var(--m);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{color:#777;text-align:left;padding:8px;font-size:12.5px}
+td{padding:10px 8px;border-top:1px solid var(--line)}
+tr.click{cursor:pointer}tr.click:hover{background:#faf3f3}
+.bar{display:inline-block;width:90px;height:9px;background:#e5e5e5;border-radius:5px;vertical-align:middle;margin-right:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--m)}
+.tag{padding:2px 8px;border-radius:10px;font-size:12px;background:#eee}
+.tag.ok{background:#dff0e0;color:var(--ok)}.tag.prog{background:#fbe9d0;color:#a05a00}.tag.bad{background:#f8d7d7;color:var(--bad)}
+h3{margin:0 0 10px;font-size:16px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.planner{display:flex;gap:12px}
+.stops{width:290px;flex-shrink:0;background:var(--g);border-radius:10px;padding:12px}
+.stop{background:#fff;border:1.5px solid var(--d);border-radius:8px;padding:8px 10px;margin-bottom:7px;font-size:13px;display:flex;gap:8px;align-items:center}
+.stop b{background:var(--m);color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.map{flex:1;background:#e8eef3;border:1.5px solid var(--d);border-radius:10px;position:relative;min-height:440px}
+.map .info{position:absolute;top:10px;left:14px;font-size:12.5px;font-weight:bold}
+.map svg{width:100%;height:100%;position:absolute;inset:0}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+.banner{font-size:12.5px;background:#fff7e0;border:1px solid #ecd48a;padding:6px 10px;border-radius:6px;margin-bottom:12px}
+/* driver phone */
+#driver{padding:20px 0}
+.phone{width:330px;margin:0 auto;background:#fff;border:2px solid var(--d);border-radius:26px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+.phone .top{font-size:14px}
+.phone .pb{padding:14px}
+.mini{background:#e8eef3;border:1.5px solid var(--d);border-radius:10px;height:130px;margin:10px 0}
+.mini svg{width:100%;height:100%}
+.phone .btn{width:100%;margin-top:8px;padding:12px}
+.two{display:flex;gap:8px}.two .btn{margin-top:10px}
+.small{font-size:12.5px;color:#666}
+@media(max-width:820px){.shell{flex-direction:column}.side{width:auto;display:flex;flex-wrap:wrap;gap:4px;padding:8px}.side div{margin:0}.planner{flex-direction:column}.stops{width:auto}.stats{grid-template-columns:1fr 1fr}.main{overflow-x:auto}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login">
+  <div class="top">FareRx Route Planner &nbsp;|&nbsp; Login</div>
+  <div class="body">
+    <h2>Sign in to your account</h2>
+    <div class="rolebar"><button id="r-disp" class="on" onclick="pickRole('disp')">Dispatcher / Admin</button><button id="r-drv" onclick="pickRole('drv')">Driver</button></div>
+    <label>Email</label><input id="em" value="dispatcher@farerx.example">
+    <label>Password</label><input id="pw" type="password" value="password">
+    <button class="btn" style="width:100%;margin-top:20px;padding:12px" onclick="doLogin()">Log In</button>
+    <div class="note">Roles: Admin | Dispatcher | Driver<br>Prototype only. Any credentials work. Sample data.</div>
+  </div>
+</div>
+
+<!-- DISPATCHER APP -->
+<div id="app" class="hidden">
+  <div class="top"><span>FareRx Route Planner &nbsp;|&nbsp; <span id="ttl">Dispatcher Dashboard</span></span><span><small>Dispatcher</small><a onclick="logout()">Log out</a></span></div>
+  <div class="shell">
+    <div class="side" id="side"></div>
+    <div class="main" id="main"></div>
+  </div>
+</div>
+
+<!-- DRIVER -->
+<div id="driver" class="hidden">
+  <div class="phone">
+    <div class="top"><span id="dtitle">My Route | R-01</span><a onclick="logout()" style="font-size:12px">Log out</a></div>
+    <div class="pb" id="dbody"></div>
+  </div>
+  <div class="note" style="margin-top:14px">Driver mobile view (prototype, sample data)</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const members=[
+ ["Member A","12 Sample St.",[60,330]],["Member B","45 Sample Ave.",[150,90]],["Member C","8 Sample Rd.",[250,300]],
+ ["Member D","101 Sample Blvd.",[330,120]],["Member E","33 Sample Lane",[420,330]],["Member F","70 Sample Dr.",[520,170]],
+ ["Member G","5 Sample Ct.",[610,310]],["Member H","88 Sample Way",[690,90]]
+];
+// scrambled "as imported" order vs optimized order
+const importOrder=[4,1,6,0,3,7,2,5];
+const optOrder=[0,2,1,3,5,7,6,4];
+let routeState={optimized:false,assigned:null};
+let drvIdx=0, drvDone=[], role='disp', page='dash';
+const routes=[["R-01","J. Dela Cruz",24,70,"In progress"],["R-02","M. Santos",22,40,"In progress"],["R-03","A. Reyes",25,100,"Completed"],["R-04","L. Garcia",20,0,"Not started"]];
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
+function pickRole(r){role=r;$('#r-disp').classList.toggle('on',r=='disp');$('#r-drv').classList.toggle('on',r=='drv');$('#em').value=r=='disp'?'dispatcher@farerx.example':'driver@farerx.example'}
+function doLogin(){$('#login').classList.add('hidden');if(role=='disp'){$('#app').classList.remove('hidden');go('dash')}else{$('#driver').classList.remove('hidden');renderDriver()}}
+function logout(){['#app','#driver'].forEach(s=>$(s).classList.add('hidden'));$('#login').classList.remove('hidden')}
+const nav=[["dash","Dashboard"],["members","Members"],["day","Delivery Day"],["planner","Route Planner"],["fleet","Drivers and Vehicles"],["reports","Reports"]];
+function go(p){page=p;$('#side').innerHTML=nav.map(n=>`<div class="${n[0]==p?'on':''}" onclick="go('${n[0]}')">${n[1]}</div>`).join('');
+ $('#ttl').textContent=({dash:'Dispatcher Dashboard',members:'Members',day:'Delivery Day',planner:'Route Planner (Delivery Day: Dec 12)',fleet:'Drivers and Vehicles',reports:'Reports'})[p];
+ $('#main').innerHTML=({dash,members:memb,day,planner,fleet,reports})[p]();
+ if(p=='planner')drawMap();}
+function dash(){return `<div class="stats">${[["Deliveries today","312"],["Routes active","14"],["Completed","187"],["Failed / Retry","6"]].map(s=>`<div class="card stat"><div class="l">${s[0]}</div><div class="v">${s[1]}</div></div>`).join('')}</div>
+<div class="card"><h3>Today's Routes</h3><table><tr><th>Route</th><th>Driver</th><th>Stops</th><th>Progress</th><th>Status</th></tr>
+${routes.map(r=>`<tr class="click" onclick="go('planner')"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="bar"><i style="width:${r[3]}%"></i></span>${r[3]}%</td><td><span class="tag ${r[4]=='Completed'?'ok':r[4]=='In progress'?'prog':''}">${r[4]}</span></td></tr>`).join('')}</table>
+<div style="text-align:right;margin-top:12px"><button class="btn" onclick="go('planner')">Plan New Routes</button></div></div>`}
+function memb(){return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Members</h3><button class="btn" onclick="toast('Prototype: add member form not built')">+ Add Member</button></div>
+<table><tr><th>ID</th><th>Name</th><th>Address</th><th>Status</th></tr>${members.map((m,i)=>`<tr><td>M-${String(i+1).padStart(4,'0')}</td><td>${m[0]}</td><td>${m[1]}</td><td><span class="tag ok">Active</span></td></tr>`).join('')}</table></div>`}
+function day(){return `<div class="card"><h3>Delivery Day: Dec 12</h3><div class="banner">Sample data. Import a CSV or pick members to build the day's list. Addresses are validated automatically.</div>
+<div class="row" style="margin-bottom:12px"><button class="btn" onclick="toast('Imported 8 sample stops, all addresses validated')">Import Delivery List (CSV)</button><button class="btn gray" onclick="go('planner')">Go to Route Planner</button></div>
+<table><tr><th>#</th><th>Member</th><th>Address</th><th>Validation</th></tr>${importOrder.map((i,k)=>`<tr><td>${k+1}</td><td>${members[i][0]}</td><td>${members[i][1]}</td><td><span class="tag ok">Validated</span></td></tr>`).join('')}</table></div>`}
+function planner(){const ord=routeState.optimized?optOrder:importOrder;
+ return `<div class="planner"><div class="stops"><h3>Stops for Route R-01</h3><div id="stoplist">${ord.map((i,k)=>`<div class="stop"><b>${k+1}</b>${members[i][0]} - ${members[i][1]}</div>`).join('')}</div>
+ <button class="btn" style="width:100%;margin-top:6px" onclick="optimize()">${routeState.optimized?'Re-optimize Route':'Optimize Route'}</button>
+ <select id="asg" style="margin-top:8px"><option>J. Dela Cruz (Van 1)</option><option>M. Santos (Van 2)</option><option>A. Reyes (Van 3)</option></select>
+ <button class="btn gray" style="width:100%;margin-top:6px" onclick="assign()">Assign to Driver</button>
+ <button class="btn green" style="width:100%;margin-top:6px" onclick="logout();pickRole('drv');toast('Log in as Driver to see the driver view')">Open Driver View</button></div>
+ <div class="map"><div class="info" id="mapinfo">Map view (sample, not live Google Maps) | ${routeState.optimized?'Total: 38.4 km | Est. time: 3 h 05 min':'Not optimized yet. Click Optimize Route'}</div><svg id="svg" viewBox="0 0 760 440" preserveAspectRatio="xMidYMid meet"></svg></div></div>`}
+function drawMap(){const ord=routeState.optimized?optOrder:importOrder;const s=$('#svg');let h='';
+ for(let x=40;x<760;x+=80)h+=`<line x1="${x}" y1="0" x2="${x}" y2="440" stroke="#d4dde6"/>`;for(let y=40;y<440;y+=80)h+=`<line x1="0" y1="${y}" x2="760" y2="${y}" stroke="#d4dde6"/>`;
+ const pts=ord.map(i=>members[i][2]);
+ h+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${routeState.optimized?'#7A1F1F':'#999'}" stroke-width="${routeState.optimized?4:2.5}" stroke-dasharray="${routeState.optimized?'':'6 6'}"/>`;
+ ord.forEach((i,k)=>{const p=members[i][2];h+=`<circle cx="${p[0]}" cy="${p[1]}" r="14" fill="#7A1F1F" stroke="#fff" stroke-width="2"/><text x="${p[0]}" y="${p[1]+4}" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">${k+1}</text>`});
+ h+=`<circle cx="30" cy="400" r="14" fill="#2E7D32" stroke="#fff" stroke-width="2"/><text x="30" y="404" fill="#fff" font-size="12" font-weight="bold" text-anchor="middle">D</text><text x="52" y="404" font-size="11" fill="#444">Depot</text>`;
+ s.innerHTML=h}
+function optimize(){routeState.optimized=true;toast('Route optimized: 38.4 km, 3 h 05 min');planner_refresh()}
+function planner_refresh(){$('#main').innerHTML=planner();drawMap()}
+function assign(){const v=$('#asg').value;routeState.assigned=v;toast('Route R-01 assigned to '+v)}
+function fleet(){return `<div class="row" style="align-items:flex-start"><div class="card" style="flex:1;min-width:260px"><h3>Drivers</h3><table><tr><th>Name</th><th>Status</th></tr><tr><td>J. Dela Cruz</td><td><span class="tag prog">On route</span></td></tr><tr><td>M. Santos</td><td><span class="tag prog">On route</span></td></tr><tr><td>A. Reyes</td><td><span class="tag ok">Done</span></td></tr><tr><td>L. Garcia</td><td><span class="tag">Available</span></td></tr></table></div>
+<div class="card" style="flex:1;min-width:260px"><h3>Vehicles</h3><table><tr><th>Plate</th><th>Capacity</th><th>Status</th></tr><tr><td>VAN-001</td><td>60 boxes</td><td><span class="tag prog">In use</span></td></tr><tr><td>VAN-002</td><td>60 boxes</td><td><span class="tag prog">In use</span></td></tr><tr><td>VAN-003</td><td>50 boxes</td><td><span class="tag ok">Returned</span></td></tr><tr><td>VAN-004</td><td>50 boxes</td><td><span class="tag">Available</span></td></tr></table></div></div>`}
+function reports(){return `<div class="card"><h3>Reports</h3><div class="stats"><div class="card stat"><div class="l">Completion rate</div><div class="v">94%</div></div><div class="card stat"><div class="l">Avg. distance / route</div><div class="v">36 km</div></div><div class="card stat"><div class="l">Avg. time / route</div><div class="v">3.0 h</div></div><div class="card stat"><div class="l">Failed deliveries</div><div class="v">6</div></div></div>
+<div class="row"><button class="btn" onclick="toast('Prototype: PDF export not built')">Export PDF</button><button class="btn gray" onclick="toast('Prototype: CSV export not built')">Export CSV</button></div></div>`}
+
+/* driver */
+function renderDriver(){const o=optOrder;const tot=o.length;const b=$('#dbody');
+ if(drvIdx>=tot){b.innerHTML=`<div style="text-align:center;padding:30px 0"><div style="font-size:46px">&#10003;</div><h3>Route complete</h3><div class="small">${drvDone.length} of ${tot} delivered</div><button class="btn gray" onclick="drvIdx=0;drvDone=[];renderDriver()">Restart demo route</button></div>`;return}
+ const m=members[o[drvIdx]];const eta=['10:05','10:15','10:25','10:40','10:55','11:10','11:20','11:35'][drvIdx];
+ const pts=o.map(i=>members[i][2]);
+ b.innerHTML=`<b>Next stop ${drvIdx+1} of ${tot}</b>
+ <div class="card" style="margin-top:8px"><b style="color:var(--m);font-size:16px">${m[0]}</b><div style="margin:8px 0;font-size:13px">${m[1]}</div><div class="small">ETA ${eta} AM &nbsp;|&nbsp; ${(1.2+drvIdx*0.4).toFixed(1)} km</div>
+ <div class="two"><button class="btn" onclick="toast('Prototype: opens navigation')">Navigate</button><button class="btn gray" onclick="toast('Prototype: calls member')">Call Member</button></div></div>
+ <div class="mini"><svg viewBox="0 0 760 440" preserveAspectRatio="xMidYMid slice"><polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="#7A1F1F" stroke-width="7"/>${pts.map((p,k)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${k==drvIdx?24:16}" fill="${k<drvIdx?'#2E7D32':'#7A1F1F'}" stroke="#fff" stroke-width="4"/>`).join('')}</svg></div>
+ <button class="btn green" onclick="deliver(true)">Mark as Delivered</button>
+ <button class="btn gray" onclick="toast('Photo attached (sample)')">Attach Proof Photo</button>
+ <button class="btn red" onclick="deliver(false)">Report Problem</button>`}
+function deliver(ok){if(ok)drvDone.push(drvIdx);toast(ok?'Marked delivered':'Problem reported, stop skipped');drvIdx++;renderDriver()}
+</script>
+</body>
+</html>
