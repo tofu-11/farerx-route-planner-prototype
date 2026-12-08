@@ -139,7 +139,7 @@ const members=[
 ];
 let importOrder=[2,5,0,6,1,3,7,4];
 function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
-function nn(){let left=members.map((_,i)=>i),cur=depot,o=[];while(left.length){let bi=0,bd=1e9;left.forEach((i,k)=>{const d=hav(cur,members[i][2]);if(d<bd){bd=d;bi=k}});const i=left.splice(bi,1)[0];o.push(i);cur=members[i][2]}return o}
+function nn(){let left=importOrder.slice(),cur=depot,o=[];while(left.length){let bi=0,bd=1e9;left.forEach((i,k)=>{const d=hav(cur,members[i][2]);if(d<bd){bd=d;bi=k}});const i=left.splice(bi,1)[0];o.push(i);cur=members[i][2]}return o}
 let optOrder=nn();
 function stats(o){let d=hav(depot,members[o[0]][2]);for(let k=1;k<o.length;k++)d+=hav(members[o[k-1]][2],members[o[k]][2]);d+=hav(members[o[o.length-1]][2],depot);d*=1.35;const min=Math.round(d/22*60+o.length*6);return {km:d.toFixed(1),t:Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min'}}
 let routeState={optimized:false,assigned:null};
@@ -160,9 +160,10 @@ function dash(){return `<div class="stats">${[["Deliveries today","312"],["Route
 ${routes.map(r=>`<tr class="click" onclick="go('planner')"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td><span class="bar"><i style="width:${r[3]}%"></i></span>${r[3]}%</td><td><span class="tag ${r[4]=='Completed'?'ok':r[4]=='In progress'?'prog':''}">${r[4]}</span></td></tr>`).join('')}</table>
 <div style="text-align:right;margin-top:12px"><button class="btn" onclick="go('planner')">Plan New Routes</button></div></div>`}
 function memb(){return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Members</h3><button class="btn" onclick="openAdd()">+ Add Member</button></div>
-<table><tr><th>ID</th><th>Name</th><th>Address</th><th>Status</th><th></th></tr>${members.map((m,i)=>`<tr><td>M-${String(i+1).padStart(4,'0')}</td><td>${m[0]}</td><td>${m[1]}, Quezon City</td><td><span class="tag ok">Active</span></td><td><a style="color:var(--m);cursor:pointer;font-size:12.5px" onclick="showOnMap(${i})">Show on map</a></td></tr>`).join('')}</table></div>`}
+<table><tr><th>ID</th><th>Name</th><th>Address</th><th>Status</th><th></th></tr>${members.map((m,i)=>importOrder.includes(i)?`<tr><td>M-${String(i+1).padStart(4,'0')}</td><td>${m[0]}</td><td>${m[1]}, Quezon City</td><td><span class="tag ok">Active</span></td><td><a style="color:var(--m);cursor:pointer;font-size:12.5px" onclick="showOnMap(${i})">Show on map</a> &nbsp; <a style="color:#b00020;cursor:pointer;font-size:12.5px" onclick="delMember(${i})">Delete</a></td></tr>`:'').join('')}</table></div>`}
+function delMember(i){if(!confirm('Delete '+members[i][0]+'? This removes the member and their stop from the map, planner and delivery list.'))return;importOrder=importOrder.filter(x=>x!==i);optOrder=optOrder.filter(x=>x!==i);if(focusIdx===i)focusIdx=null;toast(members[i][0]+' deleted');go('members')}
 function day(){return `<div class="card"><h3>Delivery Day: Dec 12</h3><div class="banner">Import a CSV or add members to build the day's list. Addresses are validated automatically.</div>
-<div class="row" style="margin-bottom:12px"><button class="btn" onclick="toast('Imported '+members.length+' stops, all addresses validated')">Import Delivery List (CSV)</button><button class="btn gray" onclick="go('planner')">Go to Route Planner</button></div>
+<div class="row" style="margin-bottom:12px"><button class="btn" onclick="toast('Imported '+importOrder.length+' stops, all addresses validated')">Import Delivery List (CSV)</button><button class="btn gray" onclick="go('planner')">Go to Route Planner</button></div>
 <table><tr><th>#</th><th>Member</th><th>Address</th><th>Validation</th></tr>${importOrder.map((i,k)=>`<tr><td>${k+1}</td><td>${members[i][0]}</td><td>${members[i][1]}</td><td><span class="tag ok">Validated</span></td></tr>`).join('')}</table></div>`}
 let lmap=null,layer=null;
 function planner(){const ord=routeState.optimized?optOrder:importOrder;const st=stats(ord);
