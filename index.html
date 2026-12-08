@@ -91,7 +91,7 @@ h3{margin:0 0 10px;font-size:16px}
     <label>Email</label><input id="em" value="dispatcher@farerx.example">
     <label>Password</label><input id="pw" type="password" value="password">
     <button class="btn" style="width:100%;margin-top:20px;padding:12px" onclick="doLogin()">Log In</button>
-    <div class="note">Roles: Admin | Dispatcher | Driver</div>
+    <div class="note">Roles: Admin | Dispatcher | Driver. Driver logins are listed under Drivers and Vehicles (admin side).</div>
   </div>
 </div>
 
@@ -144,12 +144,12 @@ function nn(){let left=importOrder.slice(),cur=depot,o=[];while(left.length){let
 let optOrder=nn();
 function stats(o){let d=hav(depot,members[o[0]][2]);for(let k=1;k<o.length;k++)d+=hav(members[o[k-1]][2],members[o[k]][2]);d+=hav(members[o[o.length-1]][2],depot);d*=1.35;const min=Math.round(d/22*60+o.length*6);return {km:d.toFixed(1),t:Math.floor(min/60)+' h '+String(min%60).padStart(2,'0')+' min'}}
 let routeState={optimized:false,assigned:null};
-let drvIdx=0, drvDone=[], role='disp', page='dash';
-const routes=[["R-01","J. Dela Cruz",24,70,"In progress"],["R-02","M. Santos",22,40,"In progress"],["R-03","A. Reyes",25,100,"Completed"],["R-04","L. Garcia",20,0,"Not started"]];
+let curDriver=null,drvIdx=0, drvDone=[], role='disp', page='dash';
+const routes=[["R-01","Rodel Mendoza",24,70,"In progress"],["R-02","Liza Ocampo",22,40,"In progress"],["R-03","Benjie Alonzo",25,100,"Completed"],["R-04","Tess Villanueva",20,0,"Not started"]];
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2200)}
-function pickRole(r){role=r;$('#r-disp').classList.toggle('on',r=='disp');$('#r-drv').classList.toggle('on',r=='drv');$('#em').value=r=='disp'?'dispatcher@farerx.example':'driver@farerx.example'}
-function doLogin(){$('#login').classList.add('hidden');if(role=='disp'){$('#app').classList.remove('hidden');go('dash')}else{$('#driver').classList.remove('hidden');renderDriver()}}
+function pickRole(r){role=r;$('#pw').value=r=='disp'?'password':'';$('#r-disp').classList.toggle('on',r=='disp');$('#r-drv').classList.toggle('on',r=='drv');$('#em').value=r=='disp'?'dispatcher@farerx.example':'';$('#em').placeholder='Driver username';$('#pw').placeholder='Driver password'}
+function doLogin(){if(role=='drv'){const u=$('#em').value.trim().toLowerCase(),p=$('#pw').value;const d=drivers.find(x=>x.user.toLowerCase()==u&&x.pass==p);if(!d){toast('Invalid driver username or password');return}curDriver=d;drvIdx=0;drvDone=[];drvPhoto=null}$('#login').classList.add('hidden');if(role=='disp'){$('#app').classList.remove('hidden');go('dash')}else{$('#driver').classList.remove('hidden');renderDriver()}}
 function logout(){['#app','#driver'].forEach(s=>$(s).classList.add('hidden'));$('#login').classList.remove('hidden')}
 const nav=[["dash","Dashboard"],["members","Members"],["day","Delivery Day"],["planner","Route Planner"],["fleet","Drivers and Vehicles"],["reports","Reports"]];
 function go(p){page=p;$('#side').innerHTML=nav.map(n=>`<div class="${n[0]==p?'on':''}" onclick="go('${n[0]}')">${n[1]}</div>`).join('');
@@ -171,7 +171,7 @@ function planner(){const ord=routeState.optimized?optOrder:importOrder;const st=
  return `<div class="planner"><div class="stops"><h3>Stops for Route R-01</h3><div id="stoplist">${ord.map((i,k)=>`<div class="stop"><b>${k+1}</b><span>${members[i][0]}<br><small>${members[i][1]}</small></span></div>`).join('')}</div>
  <button class="btn" style="width:100%;margin-top:6px" onclick="optimize()" ${routeState.optimized?'disabled':''}>Optimize Route</button>
  <button class="btn gray" style="width:100%;margin-top:6px" onclick="resetRoute()" ${routeState.optimized?'':'disabled'}>Reset to Unoptimized</button>
- <select id="asg" style="margin-top:8px"><option>J. Dela Cruz (Van 1)</option><option>M. Santos (Van 2)</option><option>A. Reyes (Van 3)</option></select>
+ <select id="asg" style="margin-top:8px">${drivers.map(d=>`<option value="${d.id}" ${routeState.assigned&&routeState.assigned.id==d.id?'selected':''}>${d.name} (${d.van})</option>`).join('')}</select>
  <button class="btn gray" style="width:100%;margin-top:6px" onclick="assign()">Assign to Driver</button>
  <button class="btn green" style="width:100%;margin-top:6px" onclick="logout();pickRole('drv');toast('Select Driver, then Log In')">Open Driver View</button></div>
  <div class="map"><div id="lmap"></div><div class="info" id="mapinfo">${routeState.optimized?'Optimized':'Unoptimized (import order)'} | Total: ${st.km} km | Est. time: ${st.t}</div></div></div>`}
@@ -189,8 +189,24 @@ function showOnMap(i){focusIdx=i;go('planner')}
 function optimize(){routeState.optimized=true;const s=stats(optOrder),u=stats(importOrder);toast('Optimized: '+s.km+' km (was '+u.km+' km), '+s.t);planner_refresh()}
 function resetRoute(){routeState.optimized=false;toast('Reset to unoptimized import order');planner_refresh()}
 function planner_refresh(){$('#main').innerHTML=planner();drawMap()}
-function assign(){const v=$('#asg').value;routeState.assigned=v;toast('Route R-01 assigned to '+v)}
-function fleet(){return `<div class="row" style="align-items:flex-start"><div class="card" style="flex:1;min-width:260px"><h3>Drivers</h3><table><tr><th>Name</th><th>Status</th></tr><tr><td>J. Dela Cruz</td><td><span class="tag prog">On route</span></td></tr><tr><td>M. Santos</td><td><span class="tag prog">On route</span></td></tr><tr><td>A. Reyes</td><td><span class="tag ok">Done</span></td></tr><tr><td>L. Garcia</td><td><span class="tag">Available</span></td></tr></table></div>
+function assign(){const id=+$('#asg').value;const d=drivers.find(x=>x.id==id);if(!d){toast('Add a driver first');return}const ord=(routeState.optimized?optOrder:importOrder).slice();routeState.assigned={id,order:ord};toast('Route R-01 ('+ord.length+' stops, '+(routeState.optimized?'optimized':'unoptimized')+') assigned to '+d.name+'. Log in as '+d.user+' to see it.')}
+let drivers=[{id:1,name:'Rodel Mendoza',user:'rodel.mendoza',pass:'demo-rodel1',van:'VAN-001'},{id:2,name:'Liza Ocampo',user:'liza.ocampo',pass:'demo-liza2',van:'VAN-002'},{id:3,name:'Benjie Alonzo',user:'benjie.alonzo',pass:'demo-benjie3',van:'VAN-003'},{id:4,name:'Tess Villanueva',user:'tess.villanueva',pass:'demo-tess4',van:'VAN-004'}];
+let nextDid=5,drvForm=null;
+function drvStatus(d){return routeState.assigned&&routeState.assigned.id==d.id?'<span class="tag prog">Route R-01 assigned</span>':'<span class="tag ok">Available</span>'}
+function drvFormHtml(){if(drvForm===null)return '';const d=drvForm==-1?{name:'',user:'',pass:'',van:'VAN-001'}:drivers.find(x=>x.id==drvForm);
+ return `<div class="card" style="background:#faf4f4;margin-bottom:10px"><h3>${drvForm==-1?'Add Driver':'Edit Driver'}</h3><div class="row"><div style="flex:1;min-width:160px"><label>Full name</label><input id="dn" value="${d.name}"></div><div style="flex:1;min-width:160px"><label>Vehicle</label><select id="dv">${['VAN-001','VAN-002','VAN-003','VAN-004'].map(v=>`<option ${v==d.van?'selected':''}>${v}</option>`).join('')}</select></div></div>
+ <div class="row"><div style="flex:1;min-width:160px"><label>Username</label><input id="du" value="${d.user}"></div><div style="flex:1;min-width:160px"><label>Password (demo only)</label><input id="dp" value="${d.pass}"></div></div>
+ <div class="row" style="margin-top:8px"><button class="btn" onclick="saveDriver()">Save Driver</button><button class="btn gray" onclick="drvForm=null;go('fleet')">Cancel</button></div></div>`}
+function saveDriver(){const n=$('#dn').value.trim(),u=$('#du').value.trim(),p=$('#dp').value.trim(),v=$('#dv').value;if(!n||!u||!p){toast('Name, username and password are required');return}
+ if(drivers.some(x=>x.user.toLowerCase()==u.toLowerCase()&&x.id!=drvForm)){toast('Username already taken');return}
+ if(drvForm==-1){drivers.push({id:nextDid++,name:n,user:u,pass:p,van:v});toast(n+' added')}else{const d=drivers.find(x=>x.id==drvForm);Object.assign(d,{name:n,user:u,pass:p,van:v});toast('Driver updated')}
+ drvForm=null;go('fleet')}
+function editDriver(id){drvForm=id;go('fleet')}
+function delDriver(id){const d=drivers.find(x=>x.id==id);if(!confirm('Delete driver '+d.name+'? Their login will stop working.'))return;drivers=drivers.filter(x=>x.id!=id);if(routeState.assigned&&routeState.assigned.id==id)routeState.assigned=null;toast(d.name+' deleted');go('fleet')}
+function fleet(){return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Drivers</h3><button class="btn" onclick="drvForm=-1;go('fleet')">+ Add Driver</button></div>${drvFormHtml()}
+<table><tr><th>Name</th><th>Vehicle</th><th>Username</th><th>Password</th><th>Status</th><th></th></tr>${drivers.map(d=>`<tr><td>${d.name}</td><td>${d.van}</td><td><code>${d.user}</code></td><td><code>${d.pass}</code></td><td>${drvStatus(d)}</td><td><a style="color:var(--m);cursor:pointer;font-size:12.5px" onclick="editDriver(${d.id})">Edit</a> &nbsp; <a style="color:#b00020;cursor:pointer;font-size:12.5px" onclick="delDriver(${d.id})">Delete</a></td></tr>`).join('')}</table>
+<div class="small" style="margin-top:8px">Demo credentials only (not real accounts). Drivers sign in on the login page with their username and password and see only the route assigned to them.</div></div>
+<div class="row" style="align-items:flex-start;margin-top:12px">
 <div class="card" style="flex:1;min-width:260px"><h3>Vehicles</h3><table><tr><th>Plate</th><th>Capacity</th><th>Status</th></tr><tr><td>VAN-001</td><td>60 boxes</td><td><span class="tag prog">In use</span></td></tr><tr><td>VAN-002</td><td>60 boxes</td><td><span class="tag prog">In use</span></td></tr><tr><td>VAN-003</td><td>50 boxes</td><td><span class="tag ok">Returned</span></td></tr><tr><td>VAN-004</td><td>50 boxes</td><td><span class="tag">Available</span></td></tr></table></div></div>`}
 function reports(){return `<div class="card"><h3>Reports</h3><div class="stats"><div class="card stat"><div class="l">Completion rate</div><div class="v">94%</div></div><div class="card stat"><div class="l">Avg. distance / route</div><div class="v">36 km</div></div><div class="card stat"><div class="l">Avg. time / route</div><div class="v">3.0 h</div></div><div class="card stat"><div class="l">Failed deliveries</div><div class="v">6</div></div></div>
 <div class="row"><button class="btn" onclick="toast('Report exported as PDF')">Export PDF</button><button class="btn gray" onclick="toast('Report exported as CSV')">Export CSV</button></div></div>`}
@@ -216,10 +232,11 @@ function saveMember(){const n=$('#an').value.trim(),st=$('#as').value.trim(),br=
  members.push([n,st+(br?', Brgy. '+br:''),apos]);const i=members.length-1;importOrder.push(i);optOrder=nn();closeAdd();toast(n+' added and placed on the map');focusIdx=i;go('planner')}
 /* driver */
 let drvPhoto=null;
-function renderDriver(){const o=optOrder;const tot=o.length;const b=$('#dbody');
+function curOrder(){const a=routeState.assigned;return a&&curDriver&&a.id==curDriver.id?a.order.filter(i=>importOrder.includes(i)):[]}
+function renderDriver(){const o=curOrder();const tot=o.length;const b=$('#dbody');if(!tot){b.innerHTML=`<div style="text-align:center;padding:30px 0"><h3>Hi, ${curDriver?curDriver.name:'Driver'}</h3><div class="small">No route assigned to you yet.<br>Ask the dispatcher to assign Route R-01.</div><button class="btn gray" onclick="renderDriver()">Refresh</button></div>`;return}
  if(drvIdx>=tot){b.innerHTML=`<div style="text-align:center;padding:30px 0"><div style="font-size:46px">&#10003;</div><h3>Route complete</h3><div class="small">${drvDone.length} of ${tot} delivered</div><button class="btn gray" onclick="drvIdx=0;drvDone=[];drvPhoto=null;renderDriver()">Restart route</button></div>`;return}
  const m=members[o[drvIdx]];const eta=['10:05','10:15','10:25','10:40','10:55','11:10','11:20','11:35','11:50','12:05','12:20','12:35'][drvIdx]||'12:50';
- b.innerHTML=`<b>Next stop ${drvIdx+1} of ${tot}</b>
+ b.innerHTML=`<div class="small" style="margin-bottom:4px">${curDriver?curDriver.name:''} | Route R-01</div><b>Next stop ${drvIdx+1} of ${tot}</b>
  <div class="card" style="margin-top:8px"><b style="color:var(--m);font-size:16px">${m[0]}</b><div style="margin:8px 0;font-size:13px">${m[1]}, Quezon City</div><div class="small">ETA ${eta} AM &nbsp;|&nbsp; ${(1.2+drvIdx*0.4).toFixed(1)} km</div>
  <div class="two"><button class="btn" onclick="toast('Opening navigation')">Navigate</button><button class="btn gray" onclick="toast('Calling member')">Call Member</button></div></div>
  <div class="mini" id="dmap"></div>
@@ -229,7 +246,7 @@ function renderDriver(){const o=optOrder;const tot=o.length;const b=$('#dbody');
  <button class="btn green" onclick="deliver(true)" ${drvPhoto?'':'disabled'}>Mark as Delivered</button>
  <button class="btn red" onclick="deliver(false)">Report Problem</button>`;drawDmap()}
 function setPhoto(inp){const f=inp.files&&inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{drvPhoto=r.result;renderDriver();toast('Photo attached')};r.readAsDataURL(f)}
-let dm=null;function drawDmap(){const o=optOrder;if(dm){dm.remove()}dm=L.map('dmap',{zoomControl:false,attributionControl:false}).setView(depot,12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(dm);const pts=[depot,...o.map(i=>members[i][2])];L.polyline(pts,{color:'#7A1F1F',weight:4}).addTo(dm);o.forEach((i,k)=>L.marker(members[i][2],{icon:mk(k+1,k<drvIdx?'done':k==drvIdx?'now':'')}).addTo(dm));dm.fitBounds(L.latLngBounds(pts).pad(.1))}
+let dm=null;function drawDmap(){const o=curOrder();if(dm){dm.remove()}dm=L.map('dmap',{zoomControl:false,attributionControl:false}).setView(depot,12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(dm);const pts=[depot,...o.map(i=>members[i][2])];L.polyline(pts,{color:'#7A1F1F',weight:4}).addTo(dm);o.forEach((i,k)=>L.marker(members[i][2],{icon:mk(k+1,k<drvIdx?'done':k==drvIdx?'now':'')}).addTo(dm));dm.fitBounds(L.latLngBounds(pts).pad(.1))}
 function deliver(ok){if(ok&&!drvPhoto){toast('Attach a proof photo first');return}if(ok)drvDone.push(drvIdx);drvPhoto=null;toast(ok?'Marked delivered':'Problem reported, stop skipped');drvIdx++;renderDriver()}
 </script>
 </body>
