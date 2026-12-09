@@ -27,22 +27,22 @@ const members = [
     [14.7338, 121.0577],
   ],
   [
-    'Maria Lourdes Santos',
+    'Ruben C. Manalansan',
     'Quezon City Hall, Elliptical Rd., Brgy. Central, 1100',
     [14.651, 121.0495],
   ],
   [
-    'Ramon B. Dela Cruz',
+    'Jedi A. Dela Cruz',
     'Philippine Heart Center, East Ave., Brgy. Pinyahan, 1100',
     [14.6445, 121.0457],
   ],
   [
-    'Angelica R. Reyes',
+    'Angela M. Panganiban',
     'Capitol Medical Center, Quezon Ave., Brgy. Sacred Heart, 1103',
     [14.633, 121.0225],
   ],
   [
-    'Joshua M. Bautista',
+    'Sarah N. Nabati',
     'Maginhawa St., Brgy. Teachers Village East, 1101',
     [14.653, 121.057],
   ],
@@ -100,10 +100,10 @@ let curDriver = null,
   role = 'disp',
   page = 'dash';
 const routes = [
-  ['R-01', 'Rodel Mendoza', 24, 70, 'In progress'],
-  ['R-02', 'Liza Ocampo', 22, 40, 'In progress'],
-  ['R-03', 'Benjie Alonzo', 25, 100, 'Completed'],
-  ['R-04', 'Tess Villanueva', 20, 0, 'Not started'],
+  ['R-01', 'Jedidiah R. Mendoza', 24, 70, 'In progress'],
+  ['R-02', 'Carlos Oishi', 22, 40, 'In progress'],
+  ['R-03', 'Nova Crackers', 25, 100, 'Completed'],
+  ['R-04', 'Farerx Delivery Rider1', 20, 0, 'Not started'],
 ];
 
 function toast(t) {
@@ -154,7 +154,7 @@ const nav = [
   ['members', 'Members'],
   ['day', 'Delivery Day'],
   ['planner', 'Route Planner'],
-  ['fleet', 'Drivers and Vehicles'],
+  ['fleet', 'Drivers'],
   ['reports', 'Reports'],
 ];
 function go(p) {
@@ -180,10 +180,10 @@ function go(p) {
 }
 function dash() {
   return `<div class="stats">${[
-    ['Deliveries today', '312'],
-    ['Routes active', '14'],
-    ['Completed', '187'],
-    ['Failed / Retry', '6'],
+    ['Deliveries today', '123'],
+    ['Routes active', '12'],
+    ['Completed', '456'],
+    ['Failed / Retry', '7'],
   ]
     .map(
       (s) =>
@@ -406,30 +406,30 @@ function assign() {
 let drivers = [
   {
     id: 1,
-    name: 'Rodel Mendoza',
-    user: 'rodel.mendoza',
-    pass: 'demo-rodel1',
+    name: 'Jedidiah R. Mendoza',
+    user: 'jedidiah.mendoza',
+    pass: 'demo-jedidiah1',
     van: 'VAN-001',
   },
   {
     id: 2,
-    name: 'Liza Ocampo',
-    user: 'liza.ocampo',
-    pass: 'demo-liza2',
+    name: 'Carlos Oishi',
+    user: 'carlos.oishi',
+    pass: 'demo-carlos2',
     van: 'VAN-002',
   },
   {
     id: 3,
-    name: 'Benjie Alonzo',
-    user: 'benjie.alonzo',
-    pass: 'demo-benjie3',
+    name: 'Nova Crackers',
+    user: 'nova.crackers',
+    pass: 'demo-nova3',
     van: 'VAN-003',
   },
   {
     id: 4,
-    name: 'Tess Villanueva',
-    user: 'tess.villanueva',
-    pass: 'demo-tess4',
+    name: 'Farerx Delivery Rider1',
+    user: 'farerx.rider1',
+    pass: 'demo-farerx4',
     van: 'VAN-004',
   },
 ];
