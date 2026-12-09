@@ -183,7 +183,7 @@ function dash() {
     ['Deliveries today', '123'],
     ['Routes active', '12'],
     ['Completed', '456'],
-    ['Failed / Retry', '7'],
+    ['Failed / Retry', '6'],
   ]
     .map(
       (s) =>
