@@ -1,57 +1,111 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FareRx Route Planner</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FareRx Route Planner</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <!-- LOGIN -->
+    <div id="login">
+      <div class="top">FareRx Route Planner &nbsp;|&nbsp; Login</div>
+      <div class="body">
+        <h2>Sign in to your account</h2>
+        <div class="rolebar">
+          <button id="r-disp" class="on" onclick="pickRole('disp')">
+            Dispatcher / Admin</button
+          ><button id="r-drv" onclick="pickRole('drv')">Driver</button>
+        </div>
+        <label>Email</label><input id="em" value="dispatcher@farerx.example" />
+        <label>Password</label
+        ><input id="pw" type="password" value="password" />
+        <button
+          class="btn"
+          style="width: 100%; margin-top: 20px; padding: 12px"
+          onclick="doLogin()"
+        >
+          Log In
+        </button>
+        <div class="note">
+          Roles: Admin | Dispatcher | Driver. Driver logins are listed under
+          Drivers and Vehicles (admin side).
+        </div>
+      </div>
+    </div>
 
-<!-- LOGIN -->
-<div id="login">
-  <div class="top">FareRx Route Planner &nbsp;|&nbsp; Login</div>
-  <div class="body">
-    <h2>Sign in to your account</h2>
-    <div class="rolebar"><button id="r-disp" class="on" onclick="pickRole('disp')">Dispatcher / Admin</button><button id="r-drv" onclick="pickRole('drv')">Driver</button></div>
-    <label>Email</label><input id="em" value="dispatcher@farerx.example">
-    <label>Password</label><input id="pw" type="password" value="password">
-    <button class="btn" style="width:100%;margin-top:20px;padding:12px" onclick="doLogin()">Log In</button>
-    <div class="note">Roles: Admin | Dispatcher | Driver. Driver logins are listed under Drivers and Vehicles (admin side).</div>
-  </div>
-</div>
+    <!-- DISPATCHER APP -->
+    <div id="app" class="hidden">
+      <div class="top">
+        <span
+          >FareRx Route Planner &nbsp;|&nbsp;
+          <span id="ttl">Dispatcher Dashboard</span></span
+        ><span><small>Dispatcher</small><a onclick="logout()">Log out</a></span>
+      </div>
+      <div class="shell">
+        <div class="side" id="side"></div>
+        <div class="main" id="main"></div>
+      </div>
+    </div>
 
-<!-- DISPATCHER APP -->
-<div id="app" class="hidden">
-  <div class="top"><span>FareRx Route Planner &nbsp;|&nbsp; <span id="ttl">Dispatcher Dashboard</span></span><span><small>Dispatcher</small><a onclick="logout()">Log out</a></span></div>
-  <div class="shell">
-    <div class="side" id="side"></div>
-    <div class="main" id="main"></div>
-  </div>
-</div>
+    <!-- DRIVER -->
+    <div id="driver" class="hidden">
+      <div class="phone">
+        <div class="top">
+          <span id="dtitle">My Route | R-01</span
+          ><a onclick="logout()" style="font-size: 12px">Log out</a>
+        </div>
+        <div class="pb" id="dbody"></div>
+      </div>
+    </div>
 
-<!-- DRIVER -->
-<div id="driver" class="hidden">
-  <div class="phone">
-    <div class="top"><span id="dtitle">My Route | R-01</span><a onclick="logout()" style="font-size:12px">Log out</a></div>
-    <div class="pb" id="dbody"></div>
-  </div>
-  
-</div>
+    <div class="modal hidden" id="addm">
+      <div class="mbox">
+        <div class="mh">Add Member</div>
+        <div class="mb">
+          <div class="g2">
+            <div>
+              <label>Full name</label
+              ><input id="an" placeholder="e.g. Maria Santos" />
+            </div>
+            <div>
+              <label>Contact no. (optional)</label
+              ><input id="ac" placeholder="09XX XXX XXXX" />
+            </div>
+          </div>
+          <label>Street address</label
+          ><input id="as" placeholder="e.g. 45 Tomas Morato Ave." />
+          <div class="g2">
+            <div>
+              <label>Barangay</label
+              ><input id="ab" placeholder="e.g. Sikatuna Village" />
+            </div>
+            <div><label>City</label><input value="Quezon City" disabled /></div>
+          </div>
+          <button class="btn" style="margin-top: 12px" onclick="findAddr()">
+            Find on map
+          </button>
+          <div class="msg" id="amsg">
+            Enter the address, then click Find on map. You can also click the
+            map or drag the pin to adjust the location.
+          </div>
+          <div id="amap"></div>
+          <div class="row" style="justify-content: flex-end; margin-top: 12px">
+            <button class="btn gray" onclick="closeAdd()">Cancel</button
+            ><button class="btn" id="asave" onclick="saveMember()" disabled>
+              Save Member
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast"></div>
 
-<div class="modal hidden" id="addm"><div class="mbox"><div class="mh">Add Member</div><div class="mb">
-<div class="g2"><div><label>Full name</label><input id="an" placeholder="e.g. Maria Santos"></div><div><label>Contact no. (optional)</label><input id="ac" placeholder="09XX XXX XXXX"></div></div>
-<label>Street address</label><input id="as" placeholder="e.g. 45 Tomas Morato Ave.">
-<div class="g2"><div><label>Barangay</label><input id="ab" placeholder="e.g. Sikatuna Village"></div><div><label>City</label><input value="Quezon City" disabled></div></div>
-<button class="btn" style="margin-top:12px" onclick="findAddr()">Find on map</button>
-<div class="msg" id="amsg">Enter the address, then click Find on map. You can also click the map or drag the pin to adjust the location.</div>
-<div id="amap"></div>
-<div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn gray" onclick="closeAdd()">Cancel</button><button class="btn" id="asave" onclick="saveMember()" disabled>Save Member</button></div>
-</div></div></div>
-<div class="toast" id="toast"></div>
-
-<script src="script.js"></script>
-</body>
+    <script src="script.js"></script>
+  </body>
 </html>
